@@ -13,7 +13,7 @@ sends a message over HTTP, and the Notification Center decides how and when the 
 * **Related project** (separate repository using the API): [Match alerts](https://github.com/mclaudiopt/tv-match-alerts) (football goal banners, news and weather).
 * The Vetro Shard catalog has an **older** version (0.3.1, [pull request 20](https://github.com/andrearicci93/vetro-plugins/pull/20)). The newest is here, in the releases.
 
-> **Status: work in progress, with many to-dos (see below).** Version 0.30.4. The new looks were checked on a Samsung Q70C (Tizen 9). How the background service works: [docs/NATIVE-NOTIFICATIONS.md](docs/NATIVE-NOTIFICATIONS.md).
+> **Status: work in progress, with many to-dos (see below).** Version 0.30.20 (not yet installed on a TV as packaged here; 0.30.17 ran on a Q70C). The new looks were checked on a Samsung Q70C (Tizen 9). How the background service works: [docs/NATIVE-NOTIFICATIONS.md](docs/NATIVE-NOTIFICATIONS.md).
 
 ## To do
 
@@ -29,7 +29,7 @@ sends a message over HTTP, and the Notification Center decides how and when the 
 
 ## Download
 
-Ready-made files are in [`dist/`](dist/) (also attached to the [Releases](../../releases)): `notification-center-0.30.4.vplugin` (the Shard) and
+Ready-made files are in [`dist/`](dist/) (also attached to the [Releases](../../releases)): `notification-center-0.30.20.vplugin` (the Shard) and
 `NotificationCenter-0.2.5.wgt` (the app, **unsigned**: sign and install it with your own certificate, e.g. with Apps2Samsung, TV-Store or Tizen Studio).
 
 ## Install
