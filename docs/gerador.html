@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Notification Center: request generator</title>
+<style>
+:root { color-scheme: dark; --bg: #080f23; --surface: #101c35; --raised: #192943; --text: #f5f8ff; --muted: #aab8d1; --border: #344360; --control: #7183a2; --action: #123bb5; --accent: #8fbaff; --warn: #e2b867; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 16px 12px 48px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+h1 { font-size: 1.35rem; font-weight: 500; margin: 0; }
+h2 { font-size: 1.125rem; font-weight: 500; margin: 0 0 8px; }
+p { margin: 0 0 8px; }
+section { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+button, input, select { font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--control); border-radius: 8px; min-height: 44px; padding: 8px 14px; }
+input, select { width: 100%; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+.main-btn { background: var(--action); border-color: var(--action); width: 100%; margin-top: 12px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.field { margin-top: 14px; }
+.field label { display: block; font-weight: 500; }
+.help { display: block; color: var(--muted); font-size: .875rem; margin-bottom: 4px; }
+summary { cursor: pointer; min-height: 44px; padding: 10px 0; margin-top: 8px; }
+pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 12px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: .875rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+#problems { color: var(--warn); margin: 12px 0 0; padding-left: 20px; }
+#problems:empty { display: none; }
+#after { color: var(--muted); font-size: .875rem; margin-top: 12px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1 data-t="title"></h1><p class="help" data-t="lead"></p></div>
+  <div class="row" role="group" aria-label="Language / Idioma"><button type="button" id="l-en">EN</button><button type="button" id="l-pt">PT</button></div>
+</header>
+<noscript><section>This page needs JavaScript. / Esta página precisa de JavaScript.</section></noscript>
+
+<section>
+  <h2 data-t="s1"></h2>
+  <div class="field"><label for="tv" data-t="tv"></label><span class="help" id="tv-help" data-t="tv_help"></span><input id="tv" aria-describedby="tv-help" autocomplete="off" spellcheck="false" placeholder="&lt;TV-IP&gt;"></div>
+  <div class="field"><label for="pair" data-t="pair"></label><span class="help" id="pair-help" data-t="pair_help"></span><input id="pair" aria-describedby="pair-help" autocomplete="off" spellcheck="false"></div>
+</section>
+
+<section>
+  <h2 data-t="s2"></h2>
+  <select id="kind" aria-label="Request type / Tipo de pedido"></select>
+  <p class="help" id="kindhelp" style="margin-top:8px"></p>
+</section>
+
+<section>
+  <h2 data-t="s3"></h2>
+  <div id="fields"></div>
+  <details id="morebox"><summary data-t="more"></summary><div id="morefields"></div></details>
+</section>
+
+<section>
+  <h2 data-t="s4"></h2>
+  <span class="help" data-t="fmt_help"></span>
+  <div class="row" id="formats" role="group"></div>
+  <ul id="problems" role="status"></ul>
+  <pre id="out" tabindex="0"></pre>
+  <button type="button" class="main-btn" id="copy"></button>
+  <div id="after"></div>
+</section>
+
+<p class="help"><span data-t="foot"></span> <a href="https://github.com/mclaudiopt/tv-notification-center" rel="noopener noreferrer" data-t="foot_link"></a></p>
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var lang = /^pt/i.test(navigator.language || "") ? "pt" : "en";
+  // every text as [English, Português]
+  var T = {
+    title: ["Notification Center: request generator", "Notification Center: gerador de pedidos"],
+    lead: ["Four steps. This page only writes text: it does not contact your TV, and nothing you type leaves your browser.", "Quatro passos. Esta página só escreve texto: não fala com a TV, e nada do que escreve sai do seu navegador."],
+    s1: ["1. Your TV", "1. A sua TV"], s2: ["2. What do you want to do?", "2. O que quer fazer?"], s3: ["3. Fill in the fields (* = required)", "3. Preencha os campos (* = obrigatório)"], s4: ["4. Copy and run", "4. Copie e execute"],
+    tv: ["TV address", "Endereço da TV"],
+    tv_help: ["The IP address of the TV on your network (see the network settings of the TV). Example: 192.168.1.50. The port 8099 is added for you.", "O endereço IP da TV na sua rede (veja nas definições de rede da TV). Exemplo: 192.168.1.50. A porta 8099 é acrescentada automaticamente."],
+    pair: ["Pairing key (only if Vetro pairing is on)", "Chave de emparelhamento (só se o emparelhamento do Vetro estiver ligado)"],
+    pair_help: ["Leave empty if pairing is off. It is added to the request as “Authorization: Bearer …”.", "Deixe vazio se o emparelhamento estiver desligado. Entra no pedido como “Authorization: Bearer …”."],
+    more: ["More fields (optional)", "Mais campos (opcionais)"],
+    fmt_help: ["Where will you run it?", "Onde vai executar?"],
+    copy: ["Copy", "Copiar"], copied: ["Copied", "Copiado"], nocopy: ["Select the text and copy it by hand", "Selecione o texto e copie à mão"],
+    foot: ["Every field and route:", "Todos os campos e rotas:"], foot_link: ["documentation on GitHub", "documentação no GitHub"],
+    k_notify: ["Send a notification", "Enviar uma notificação"], kh_notify: ["Shows a message on the TV. Only the message is required.", "Mostra uma mensagem na TV. Só a mensagem é obrigatória."],
+    k_ntfy: ["Send in ntfy format", "Enviar no formato ntfy"], kh_ntfy: ["For apps that already publish to ntfy. No pictures, mode or duration.", "Para apps que já publicam no ntfy. Sem imagens, modo nem duração."],
+    k_hookset: ["Webhook: create or change", "Webhook: criar ou alterar"], kh_hookset: ["Turns the JSON a service already sends into a notification. Use {{path.to.value}} to pick values from that JSON. At most 10 webhooks. The same name replaces the webhook, so fill in every field you want to keep.", "Transforma o JSON que um serviço já envia numa notificação. Use {{caminho.para.valor}} para ir buscar valores a esse JSON. Máximo de 10 webhooks. O mesmo nome substitui o webhook, por isso preencha todos os campos que quer manter."],
+    k_hooklist: ["Webhook: list them", "Webhook: ver a lista"], kh_hooklist: ["Shows the webhooks saved on the TV.", "Mostra os webhooks gravados na TV."],
+    k_hookdel: ["Webhook: delete", "Webhook: apagar"], kh_hookdel: ["Deletes one webhook. It cannot be undone.", "Apaga um webhook. Não se pode anular."],
+    k_hooktest: ["Webhook: try it", "Webhook: experimentar"], kh_hooktest: ["Sends a sample JSON to a webhook, as the external service would.", "Envia um JSON de exemplo a um webhook, como faria o serviço externo."],
+    p_tv: ["Write the TV address in step 1 (an IP or a name).", "Escreva o endereço da TV no passo 1 (um IP ou um nome)."],
+    p_req: ["Fill in: ", "Preencha: "], p_name: ["The webhook name takes only a-z, 0-9 and -, up to 24.", "O nome do webhook só aceita a-z, 0-9 e -, até 24."],
+    p_url: ["This must be an http or https address: ", "Tem de ser um endereço http ou https: "], p_num: ["Out of range: ", "Fora dos limites: "], p_json: ["The sample is not valid JSON.", "O exemplo não é JSON válido."], p_key: ["The key of a sender has 8 to 64 characters.", "A chave de um emissor tem 8 a 64 caracteres."], p_act: ["The button text needs the app of the button.", "O texto do botão precisa da app do botão."],
+    ex: ["Example: ", "Exemplo: "], dflt: ["(Notification Center default)", "(predefinição do Notification Center)"],
+    a_hookurl: ["After creating it, give this address to the external service: ", "Depois de o criar, dê este endereço ao serviço externo: "],
+    a_pairhook: [" With pairing on, that service must also send the Authorization header.", " Com o emparelhamento ligado, esse serviço também tem de enviar o cabeçalho Authorization."],
+    a_secret: ["The text contains your key: do not share it.", "O texto contém a sua chave: não o partilhe."],
+    a_ha: ["Add it to configuration.yaml, restart Home Assistant and call the action rest_command.tv_notify.", "Junte ao configuration.yaml, reinicie o Home Assistant e chame a ação rest_command.tv_notify."],
+    a_shard: ["For another Shard on the same TV: no address or pairing key is needed.", "Para outro Shard na mesma TV: não precisa de endereço nem de chave de emparelhamento."],
+    a_run: ["Paste it into a terminal on a device in the same network as the TV.", "Cole num terminal de um aparelho na mesma rede da TV."]
+  };
+  function tr(k) { return T[k][lang === "pt" ? 1 : 0]; }
+
+  var LEVELS = ["info", "ok", "warn", "alert"], MODES = ["banner", "full", "both", "glass", "panel"];
+  var SOUNDS = ["chime", "soft", "reward", "success", "alert", "rotation", "open", "poweron"];
+  // key: [label EN, label PT, help EN, help PT, example, options]
+  var F = {
+    message: ["Message", "Mensagem", "The text on the TV, up to 200 characters.", "O texto na TV, até 200 caracteres.", "Dinner is ready", { max: 200 }],
+    title: ["Title", "Título", "A bold line above the message, up to 40 characters.", "Linha a negrito por cima da mensagem, até 40 caracteres.", "Kitchen", { max: 40 }],
+    level: ["Level", "Nível", "Colour and icon: info, ok, warn (warning) or alert (urgent).", "Cor e ícone: info, ok, warn (aviso) ou alert (urgente).", "warn", { list: LEVELS }],
+    mode: ["How it appears", "Como aparece", "banner: Samsung notice; full: full screen; both: the two; glass: glass bar; panel: large panel.", "banner: aviso Samsung; full: ecrã inteiro; both: os dois; glass: barra de vidro; panel: painel grande.", "glass", { list: MODES }],
+    duration: ["Seconds on screen", "Segundos no ecrã", "From 1 to 60.", "De 1 a 60.", "10", { num: [1, 60] }],
+    sound: ["Sound", "Som", "A TV sound, or the name of one you uploaded.", "Um som da TV, ou o nome de um que tenha carregado.", "soft", { suggest: SOUNDS, max: 24 }],
+    volume: ["Sound volume (%)", "Volume do som (%)", "From 10 to 100.", "De 10 a 100.", "60", { num: [10, 100] }],
+    icon: ["Icon", "Ícone", "One emoji in front of the title.", "Um emoji antes do título.", "🔔", { max: 16 }],
+    priority: ["Priority", "Prioridade", "high goes first and passes quiet hours.", "high passa à frente e ignora as horas de silêncio.", "high", { list: ["normal", "high"] }],
+    image: ["Picture", "Imagem", "Address of a picture (full, both, glass and panel; glass and panel need PNG).", "Endereço de uma imagem (full, both, glass e panel; glass e panel precisam de PNG).", "http://camera.local/snapshot.png", { url: 1, max: 290 }],
+    image2: ["Second picture", "Segunda imagem", "For example the logo of the away team.", "Por exemplo, o logótipo da equipa visitante.", "https://example.com/logo.png", { url: 1, max: 290 }],
+    highlight: ["Logo that blinks", "Logótipo que pisca", "In glass and panel: which picture fades in and out.", "Em glass e panel: qual das imagens aparece e desaparece.", "image", { list: ["image", "image2"] }],
+    wallpaper: ["Background", "Fundo", "Address of a picture behind the full-screen card.", "Endereço de uma imagem por trás do cartão em ecrã inteiro.", "https://example.com/night.jpg", { url: 1, max: 290 }],
+    theme: ["Wallpaper theme", "Tema de fundo", "sport, news, or one you added in the panel.", "sport, news, ou um que tenha criado no painel.", "sport", { suggest: ["sport", "news"], max: 24 }],
+    app: ["App icon", "Ícone de uma app", "Id of an app installed on the TV; its icon is used as the picture.", "Id de uma app instalada na TV; o ícone dela serve de imagem.", "9Ur5IzDKqV.TizenYouTube", { max: 64 }],
+    actapp: ["Button: app to open", "Botão: app a abrir", "Adds a button to the full-screen card (full or both).", "Põe um botão no cartão em ecrã inteiro (full ou both).", "9Ur5IzDKqV.TizenYouTube", { max: 64 }],
+    actlabel: ["Button: text", "Botão: texto", "Up to 24 characters.", "Até 24 caracteres.", "Watch", { max: 24 }],
+    category: ["Category", "Categoria", "The kind of message (a-z, 0-9, _ -). A sender can have settings per category.", "O tipo de mensagem (a-z, 0-9, _ -). Um emissor pode ter definições por categoria.", "reminder", { max: 24 }],
+    source: ["Sender", "Emissor", "A short name for who is sending (a-z, 0-9, . _ -).", "Um nome curto para quem envia (a-z, 0-9, . _ -).", "home-assistant", { max: 32 }],
+    key: ["Sender key", "Chave do emissor", "Only if that sender has a key.", "Só se esse emissor tiver chave.", "", { max: 64 }],
+    replace: ["Replace key", "Chave de substituição", "A new one with the same key replaces the one still waiting.", "Uma nova com a mesma chave substitui a que ainda espera.", "match-123", { max: 40 }],
+    ttl: ["Expires after (s)", "Expira ao fim de (s)", "After this it is no longer shown. From 1 to 3600.", "Depois disto já não é mostrada. De 1 a 3600.", "600", { num: [1, 3600] }],
+    seconds: ["Can wait in the queue (s)", "Pode esperar na fila (s)", "From 5 to 300.", "De 5 a 300.", "60", { num: [5, 300] }],
+    sourceTime: ["Publication time", "Hora da publicação", "When the source published it; the TV shows it before the message.", "Quando a fonte publicou; a TV mostra-a antes da mensagem.", "2026-01-31T18:57:00Z", { max: 40 }],
+    group: ["Merge repeats", "Juntar repetidos", "false: always shown, even if equal to a recent one.", "false: mostra sempre, mesmo igual a uma recente.", "false", { list: ["true", "false"] }],
+    open: ["Show now", "Mostrar já", "false: only puts it in the queue.", "false: só a coloca na fila.", "false", { list: ["true", "false"] }],
+    priority5: ["Priority", "Prioridade", "5 = urgent (alert), 4 = warning.", "5 = urgente (alert), 4 = aviso.", "4", { list: ["4", "5"] }],
+    tags: ["Tags", "Etiquetas", "Set the icon and level, separated by commas: warning, tada, fire, soccer, bell, house, package, sunny.", "Definem o ícone e o nível, separadas por vírgulas: warning, tada, fire, soccer, bell, house, package, sunny.", "tada", { max: 100 }],
+    name: ["Webhook name", "Nome do webhook", "a-z, 0-9 and -, up to 24. It is part of the address.", "a-z, 0-9 e -, até 24. Faz parte do endereço.", "github", { max: 24, name: 1 }],
+    hmessage: ["Message template", "Modelo da mensagem", "Text with {{values}} from the JSON received.", "Texto com {{valores}} do JSON recebido.", "{{pusher.name}} pushed {{head_commit.message}}", { max: 200, as: "message" }],
+    htitle: ["Title template", "Modelo do título", "Also with {{values}}.", "Também com {{valores}}.", "{{repository.name}}", { max: 200, as: "title" }],
+    hlevel: ["Level", "Nível", "info, ok, warn, alert, or a {{value}} from the JSON.", "info, ok, warn, alert, ou um {{valor}} do JSON.", "info", { suggest: LEVELS, max: 40, as: "level" }],
+    hsource: ["Sender", "Emissor", "Empty: the webhook name is used.", "Vazio: usa o nome do webhook.", "github", { max: 32, as: "source" }],
+    sample: ["Sample JSON", "JSON de exemplo", "What the external service would send.", "O que o serviço externo enviaria.", '{"repository":{"name":"demo"},"pusher":{"name":"Ana"},"head_commit":{"message":"fix"}}', { max: 2000 }]
+  };
+  var KINDS = {
+    notify: { route: "notify", req: ["message"], main: ["message", "title", "level", "mode", "duration", "sound"], more: ["volume", "icon", "priority", "image", "image2", "highlight", "wallpaper", "theme", "app", "actapp", "actlabel", "category", "source", "key", "replace", "ttl", "seconds", "sourceTime", "group", "open"] },
+    ntfy: { route: "ntfy", req: ["message"], main: ["message", "title", "priority5", "tags"], more: ["sound", "volume", "source", "key"] },
+    hookset: { route: "hooks", req: ["name", "hmessage"], main: ["name", "hmessage", "htitle"], more: ["hlevel", "icon", "mode", "duration", "sound", "volume", "hsource"] },
+    hooklist: { route: "hooks", get: true, req: [], main: [], more: [] },
+    hookdel: { route: "hooks", req: ["name"], main: ["name"], more: [] },
+    hooktest: { route: "hook/", req: ["name", "sample"], main: ["name", "sample"], more: ["key"] }
+  };
+  var FORMATS = [["curl", "Linux / macOS (curl)"], ["ps", "Windows (PowerShell)"], ["ha", "Home Assistant"], ["shard", "Shard (JavaScript)"], ["json", "JSON"]];
+  var kind = "notify", format = /Windows/.test(navigator.userAgent) ? "ps" : "curl", values = {};
+
+  function val(k) { return String(values[k] || "").trim(); }
+  function used() { return KINDS[kind].main.concat(KINDS[kind].more); }
+  function formats() {
+    return FORMATS.filter(function (f) {
+      if (f[0] === "ha" || f[0] === "shard") { return kind === "notify"; }
+      return f[0] !== "json" || !KINDS[kind].get;
+    });
+  }
+  function field(k) {
+    var f = F[k], o = f[5], i = lang === "pt" ? 1 : 0, box = document.createElement("div"), label = document.createElement("label"), help = document.createElement("span"), el, list;
+    box.className = "field"; label.htmlFor = "f-" + k; label.textContent = f[i] + (KINDS[kind].req.indexOf(k) >= 0 ? " *" : "");
+    help.className = "help"; help.id = "h-" + k; help.textContent = f[2 + i] + (f[4] ? " " + tr("ex") + f[4] : "");
+    box.appendChild(label); box.appendChild(help);
+    if (o.list) {
+      el = document.createElement("select");
+      [""].concat(o.list).forEach(function (v) { var op = document.createElement("option"); op.value = v; op.textContent = v || tr("dflt"); el.appendChild(op); });
+    } else {
+      el = document.createElement("input"); el.autocomplete = "off"; el.spellcheck = false; el.placeholder = f[4]; el.maxLength = o.max || 4;
+      if (o.num) { el.inputMode = "numeric"; }
+      if (o.suggest) {
+        list = document.createElement("datalist"); list.id = "d-" + k;
+        o.suggest.forEach(function (v) { var op = document.createElement("option"); op.value = v; list.appendChild(op); });
+        box.appendChild(list); el.setAttribute("list", list.id);
+      }
+    }
+    el.id = "f-" + k; el.setAttribute("aria-describedby", help.id); el.value = values[k] || "";
+    el.addEventListener("input", function () { values[k] = el.value; paintOut(); });
+    box.appendChild(el);
+    return box;
+  }
+  function body() {
+    var o = {};
+    if (kind === "hooktest") { try { return JSON.parse(val("sample")); } catch (e) { return null; } }
+    used().forEach(function (k) {
+      var v = val(k), d = F[k][5];
+      if (!v || k === "actapp" || k === "actlabel" || (k === "key" && kind === "ntfy")) { return; }   // ntfy takes the key as a header only
+      if (k === "priority5") { o.priority = Number(v); }
+      else if (k === "tags") { o.tags = v.split(",").map(function (t) { return t.trim(); }).filter(Boolean); }
+      else if (k === "group" || k === "open") { o[k] = v === "true"; }
+      else { o[d.as || k] = d.num ? Number(v) : v; }
+    });
+    if (kind === "notify" && val("actapp")) { o.action = { app: val("actapp") }; if (val("actlabel")) { o.action.label = val("actlabel"); } }
+    if (kind === "hookdel") { o["delete"] = true; }
+    return o;
+  }
+  function host() { var h = val("tv").replace(/^https?:\/\//i, "").replace(/\/.*$/, ""); return /^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(h) ? h : ""; }
+  function problems() {
+    var out = [], i = lang === "pt" ? 1 : 0;
+    if (format !== "shard" && format !== "json" && !host()) { out.push(tr("p_tv")); }
+    KINDS[kind].req.forEach(function (k) { if (!val(k)) { out.push(tr("p_req") + F[k][i]); } });
+    used().forEach(function (k) {
+      var v = val(k), d = F[k][5];
+      if (!v) { return; }
+      if (d.name && !/^[a-z0-9-]{1,24}$/.test(v)) { out.push(tr("p_name")); }
+      if (d.url && !/^https?:\/\/\S+$/.test(v)) { out.push(tr("p_url") + F[k][i]); }
+      if (d.num && !(/^\d+$/.test(v) && +v >= d.num[0] && +v <= d.num[1])) { out.push(tr("p_num") + F[k][i] + " (" + d.num[0] + "-" + d.num[1] + ")"); }
+      if (k === "key" && v.length < 8) { out.push(tr("p_key")); }
+    });
+    if (kind === "hooktest" && val("sample") && body() === null) { out.push(tr("p_json")); }
+    if (kind === "notify" && val("actlabel") && !val("actapp")) { out.push(tr("p_act")); }
+    return out;
+  }
+  function base() { var h = host(); return "http://" + (h ? (h.indexOf(":") < 0 ? h + ":8099" : h) : "<TV-IP>:8099") + "/plugins/notification-center/api/"; }
+  function headers() {
+    var h = [];
+    if (val("pair")) { h.push(["Authorization", "Bearer " + val("pair")]); }
+    if ((kind === "ntfy" || kind === "hooktest") && val("key")) { h.push(["X-NC-Key", val("key")]); }
+    return h;
+  }
+  function sh(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+  // PowerShell also ends a quoted text at the curly quotes
+  function ps(s) { return "'" + String(s).replace(/['‘’‚‛]/g, "$&$&") + "'"; }
+  function yaml(s) { return "'" + String(s).replace(/'/g, "''") + "'"; }
+  function text() {
+    var K = KINDS[kind], o = K.get ? null : body(), j = o === null ? "" : JSON.stringify(o), h = headers(), t;
+    var u = base() + K.route + (kind === "hooktest" ? (val("name") || "<name>") : "");
+    if (format === "json") { return o === null ? "" : JSON.stringify(o, null, 2); }
+    if (format === "curl") {
+      t = "curl " + (K.get ? "" : "-X POST ") + sh(u);
+      h.forEach(function (p) { t += " \\\n  -H " + sh(p[0] + ": " + p[1]); });
+      if (!K.get) { t += " \\\n  -H 'Content-Type: application/json' \\\n  -d " + sh(j); }
+      return t;
+    }
+    if (format === "ps") {
+      t = "Invoke-RestMethod -Method " + (K.get ? "Get" : "Post") + " -Uri " + ps(u);
+      if (h.length) { t += " -Headers @{ " + h.map(function (p) { return ps(p[0]) + " = " + ps(p[1]); }).join("; ") + " }"; }
+      if (!K.get) { t += " -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes(" + ps(j) + "))"; }
+      return K.get ? "(" + t + ") | ConvertTo-Json -Depth 5" : t;
+    }
+    if (format === "ha") {
+      t = "rest_command:\n  tv_notify:\n    url: " + yaml(u) + "\n    method: post\n    content_type: 'application/json'";
+      if (h.length) { t += "\n    headers:"; h.forEach(function (p) { t += "\n      " + p[0] + ": " + yaml(p[1]); }); }
+      return t + "\n    payload: " + yaml(j);
+    }
+    return "var http = require('http');\nvar body = JSON.stringify(" + JSON.stringify(o, null, 2) + ");\nvar rq = http.request({ host: '127.0.0.1', port: 8099, method: 'POST', path: '/plugins/notification-center/api/notify',\n  headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, function (r) { r.resume(); });\nrq.on('error', function () {});\nrq.end(body);";
+  }
+  function paintOut() {
+    var bad = problems(), note = [];
+    $("problems").textContent = "";
+    bad.forEach(function (p) { var li = document.createElement("li"); li.textContent = p; $("problems").appendChild(li); });
+    $("out").textContent = text();
+    $("copy").disabled = bad.length > 0; $("copy").textContent = tr("copy");
+    if (format === "ha") { note.push(tr("a_ha")); } else if (format === "shard") { note.push(tr("a_shard")); } else if (format !== "json") { note.push(tr("a_run")); }
+    if (kind === "hookset" && val("name")) { note.push(tr("a_hookurl") + base() + "hook/" + val("name") + (val("pair") ? "." + tr("a_pairhook") : "")); }
+    if (val("pair") || (val("key") && used().indexOf("key") >= 0)) { note.push(tr("a_secret")); }
+    $("after").textContent = "";
+    note.forEach(function (n) { var p = document.createElement("p"); p.textContent = n; $("after").appendChild(p); });
+  }
+  function paintFormats() {
+    var list = formats();
+    if (!list.some(function (f) { return f[0] === format; })) { format = list[0][0]; }
+    $("formats").textContent = "";
+    list.forEach(function (f) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = f[1]; b.setAttribute("aria-pressed", f[0] === format);
+      b.addEventListener("click", function () { format = f[0]; paintFormats(); paintOut(); });
+      $("formats").appendChild(b);
+    });
+  }
+  function paint() {
+    var K = KINDS[kind];
+    document.documentElement.lang = lang; document.title = tr("title");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-t]"), function (e) { e.textContent = tr(e.getAttribute("data-t")); });
+    $("l-en").setAttribute("aria-pressed", lang === "en"); $("l-pt").setAttribute("aria-pressed", lang === "pt");
+    $("kind").textContent = "";
+    Object.keys(KINDS).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = tr("k_" + k); $("kind").appendChild(o); });
+    $("kind").value = kind; $("kindhelp").textContent = tr("kh_" + kind);
+    $("fields").textContent = ""; $("morefields").textContent = "";
+    K.main.forEach(function (k) { $("fields").appendChild(field(k)); });
+    K.more.forEach(function (k) { $("morefields").appendChild(field(k)); });
+    $("morebox").hidden = !K.more.length;
+    if (K.more.some(val)) { $("morebox").open = true; }   // a value kept from another request type is never hidden
+    $("fields").parentNode.hidden = !K.main.length;
+    paintFormats(); paintOut();
+  }
+  $("kind").addEventListener("change", function () { kind = this.value; paint(); });
+  ["tv", "pair"].forEach(function (k) { $(k).addEventListener("input", function () { values[k] = this.value; paintOut(); }); });
+  ["en", "pt"].forEach(function (l) { $("l-" + l).addEventListener("click", function () { lang = l; paint(); }); });
+  $("copy").addEventListener("click", function () {
+    var b = this;
+    function done(ok) { b.textContent = tr(ok ? "copied" : "nocopy"); }
+    function old() { var r = document.createRange(), s = window.getSelection(), ok = false; r.selectNodeContents($("out")); s.removeAllRanges(); s.addRange(r); try { ok = document.execCommand("copy"); } catch (e) { ok = false; } done(ok); }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText($("out").textContent).then(function () { done(true); }, old); } else { old(); }
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
