@@ -1,5 +1,9 @@
 # Notification Center for Samsung TV (Vetro Shard + web app)
 
+**Support the project:** if this is useful to you, you can support its author at https://ko-fi.com/L5S82BTAEM
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/L5S82BTAEM)
+
 The **hub for the notifications of a Samsung TV**: any device on your LAN (PC, phone, script) or any other [Vetro](https://github.com/andrearicci93/vetro) Shard
 sends a message over HTTP, and the Notification Center decides how and when the TV shows it. By default it is an **animated glass bar** drawn over the running picture, without opening any app; it can also be the native Samsung banner, a large dark panel or a full-screen card. Up to two logos can be shown, one of them fading in and out. Everything runs on the TV, no PC is needed at runtime.
 
