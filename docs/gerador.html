@@ -97,6 +97,9 @@ a { color: var(--accent); }
     k_hookset: ["Webhook: create or change", "Webhook: criar ou alterar"], kh_hookset: ["Turns the JSON a service already sends into a notification. Use {{path.to.value}} to pick values from that JSON. At most 10 webhooks. The same name replaces the webhook, so fill in every field you want to keep.", "Transforma o JSON que um serviço já envia numa notificação. Use {{caminho.para.valor}} para ir buscar valores a esse JSON. Máximo de 10 webhooks. O mesmo nome substitui o webhook, por isso preencha todos os campos que quer manter."],
     k_hooklist: ["Webhook: list them", "Webhook: ver a lista"], kh_hooklist: ["Shows the webhooks saved on the TV.", "Mostra os webhooks gravados na TV."],
     k_hookdel: ["Webhook: delete", "Webhook: apagar"], kh_hookdel: ["Deletes one webhook. It cannot be undone.", "Apaga um webhook. Não se pode anular."],
+    k_show: ["Scene: show again", "Cena: mostrar outra vez"], kh_show: ["Shows again, for a while, the last scene a sender sent with a replace key.", "Mostra outra vez, durante algum tempo, a última cena que um emissor enviou com uma chave de substituição."],
+    k_dismiss: ["Scene: take it off", "Cena: retirar"], kh_dismiss: ["Takes the scenes of a sender (or one replace key) off the screen.", "Retira do ecrã as cenas de um emissor (ou de uma chave de substituição)."],
+    p_scene: ["The scene is not valid JSON.", "A cena não é JSON válido."],
     k_hooktest: ["Webhook: try it", "Webhook: experimentar"], kh_hooktest: ["Sends a sample JSON to a webhook, as the external service would.", "Envia um JSON de exemplo a um webhook, como faria o serviço externo."],
     p_tv: ["Write the TV address in step 1 (an IP or a name).", "Escreva o endereço da TV no passo 1 (um IP ou um nome)."],
     p_req: ["Fill in: ", "Preencha: "], p_name: ["The webhook name takes only a-z, 0-9 and -, up to 24.", "O nome do webhook só aceita a-z, 0-9 e -, até 24."],
@@ -126,6 +129,10 @@ a { color: var(--accent); }
     priority: ["Priority", "Prioridade", "high goes first and passes quiet hours.", "high passa à frente e ignora as horas de silêncio.", "high", { list: ["normal", "high"] }],
     image: ["Picture", "Imagem", "Address of a picture (full, both, glass and panel; glass and panel need PNG).", "Endereço de uma imagem (full, both, glass e panel; glass e panel precisam de PNG).", "http://camera.local/snapshot.png", { url: 1, max: 290 }],
     image2: ["Second picture", "Segunda imagem", "For example the logo of the away team.", "Por exemplo, o logótipo da equipa visitante.", "https://example.com/logo.png", { url: 1, max: 290 }],
+    image3: ["Third picture", "Terceira imagem", "Only a scene draws it, for example the logo of the competition.", "Só uma cena a desenha, por exemplo o logótipo da competição.", "https://example.com/comp.png", { url: 1, max: 290 }],
+    lane: ["Lane of the scene", "Faixa da cena", "bar, corner or panel: one scene at a time in each.", "bar, corner ou panel: uma cena de cada vez em cada uma.", "corner", { list: ["bar", "corner", "panel"] }],
+    scene: ["Scene (JSON)", "Cena (JSON)", "Your own drawing: area, opacity, hold and els (box, text, img). See the documentation; the TV checks it and answers 400 with the reason if it is not valid.", "Um desenho seu: area, opacity, hold e els (box, text, img). Veja a documentação; a TV valida-a e responde 400 com o motivo se não for válida.", '{"area":{"w":300,"h":80,"anchor":"tl"},"els":[{"t":"box","x":0,"y":0,"w":300,"h":80,"c":"0c1226"},{"t":"text","x":10,"y":10,"w":280,"h":60,"c":"ffffff","s":36,"v":"Hello"}]}', { max: 4096, json: 1 }],
+    showsecs: ["Show for (s)", "Mostrar durante (s)", "From 1 to 3600.", "De 1 a 3600.", "60", { num: [1, 3600], as: "seconds" }],
     highlight: ["Logo that blinks", "Logótipo que pisca", "In glass and panel: which picture fades in and out.", "Em glass e panel: qual das imagens aparece e desaparece.", "image", { list: ["image", "image2"] }],
     wallpaper: ["Background", "Fundo", "Address of a picture behind the full-screen card.", "Endereço de uma imagem por trás do cartão em ecrã inteiro.", "https://example.com/night.jpg", { url: 1, max: 290 }],
     theme: ["Wallpaper theme", "Tema de fundo", "sport, news, or one you added in the panel.", "sport, news, ou um que tenha criado no painel.", "sport", { suggest: ["sport", "news"], max: 24 }],
@@ -151,7 +158,9 @@ a { color: var(--accent); }
     sample: ["Sample JSON", "JSON de exemplo", "What the external service would send.", "O que o serviço externo enviaria.", '{"repository":{"name":"demo"},"pusher":{"name":"Ana"},"head_commit":{"message":"fix"}}', { max: 2000 }]
   };
   var KINDS = {
-    notify: { route: "notify", req: ["message"], main: ["message", "title", "level", "mode", "duration", "sound"], more: ["volume", "icon", "priority", "image", "image2", "highlight", "wallpaper", "theme", "app", "actapp", "actlabel", "category", "source", "key", "replace", "ttl", "seconds", "sourceTime", "group", "open"] },
+    notify: { route: "notify", req: ["message"], main: ["message", "title", "level", "mode", "duration", "sound"], more: ["volume", "icon", "priority", "image", "image2", "image3", "highlight", "scene", "lane", "wallpaper", "theme", "app", "actapp", "actlabel", "category", "source", "key", "replace", "ttl", "seconds", "sourceTime", "group", "open"] },
+    show: { route: "show", req: ["source", "replace", "showsecs"], main: ["source", "replace", "showsecs"], more: ["key"] },
+    dismiss: { route: "dismiss", req: ["source"], main: ["source", "replace"], more: ["key"] },
     ntfy: { route: "ntfy", req: ["message"], main: ["message", "title", "priority5", "tags"], more: ["sound", "volume", "source", "key"] },
     hookset: { route: "hooks", req: ["name", "hmessage"], main: ["name", "hmessage", "htitle"], more: ["hlevel", "icon", "mode", "duration", "sound", "volume", "hsource"] },
     hooklist: { route: "hooks", get: true, req: [], main: [], more: [] },
@@ -200,6 +209,7 @@ a { color: var(--accent); }
       if (k === "priority5") { o.priority = Number(v); }
       else if (k === "tags") { o.tags = v.split(",").map(function (t) { return t.trim(); }).filter(Boolean); }
       else if (k === "group" || k === "open") { o[k] = v === "true"; }
+      else if (d.json) { try { o[k] = JSON.parse(v); } catch (e) { o[k] = v; } }
       else { o[d.as || k] = d.num ? Number(v) : v; }
     });
     if (kind === "notify" && val("actapp")) { o.action = { app: val("actapp") }; if (val("actlabel")) { o.action.label = val("actlabel"); } }
@@ -217,6 +227,7 @@ a { color: var(--accent); }
       if (d.name && !/^[a-z0-9-]{1,24}$/.test(v)) { out.push(tr("p_name")); }
       if (d.url && !/^https?:\/\/\S+$/.test(v)) { out.push(tr("p_url") + F[k][i]); }
       if (d.num && !(/^\d+$/.test(v) && +v >= d.num[0] && +v <= d.num[1])) { out.push(tr("p_num") + F[k][i] + " (" + d.num[0] + "-" + d.num[1] + ")"); }
+      if (d.json) { try { JSON.parse(v); } catch (e) { out.push(tr("p_scene")); } }
       if (k === "key" && v.length < 8) { out.push(tr("p_key")); }
     });
     if (kind === "hooktest" && val("sample") && body() === null) { out.push(tr("p_json")); }
